@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- رصد أو تعديل درجة مادة (خيار مادة مفتوح مع اقتراحات فورية) -->
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-extrabold text-blue-950 mb-2">رصد أو تعديل درجات الطالب</h2>
+        <p class="text-xs text-slate-500 mb-4">يمكنك اختيار مادة من القائمة أو كتابة أي مادة جديدة مباشرة لتُحفظ وتظهر فوراً.</p>
+        <form method="POST" class="space-y-4">
+            <input type="hidden" name="action" value="grade">
+            <div>
+                <label class="block text-xs font-bold mb-1">اختر الطالب</label>
+                <select name="student_id" required class="w-full border rounded-xl p-2.5">
+                    {% for s in students %}
+                    <option value="{{ s.id }}">{{ s.full_name }} - {{ s.grade_name }} ({{ s.section }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold mb-1">المادة الدراسية (اكتب أو اختر)</label>
+                <input type="text" name="subject" list="subjectsList" required autocomplete="off"
+                    class="w-full border rounded-xl p-2.5 focus:outline-none focus:border-blue-700"
+                    placeholder="اكتب اسم المادة أو اختر من القائمة...">
+                <datalist id="subjectsList">
+                    {% for subj in subjects %}
+                    <option value="{{ subj.name }}">
+                    {% endfor %}
+                </datalist>
+            </div>
+            <div>
+                <label class="block text-xs font-bold mb-1">الدرجة (من 100)</label>
+                <input type="number" step="0.5" min="0" max="100" name="score" required class="w-full border rounded-xl p-2.5" placeholder="مثال: 88">
+            </div>
+            <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl transition">
+                حفظ / تحديث الدرجة
+            </button>
+        </form>
+    </div>
+
+    <!-- تسجيل الحضور والغياب والملاحظات -->
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-extrabold text-blue-950 mb-2">تسجيل الحضور والغياب اليومي</h2>
+        <p class="text-xs text-slate-500 mb-4">يظهر السجل مباشرة لولي الأمر عند مسح رمز QR الخاص بالطالب.</p>
+        <form method="POST" class="space-y-4">
+            <input type="hidden" name="action" value="attendance">
+            <div>
+                <label class="block text-xs font-bold mb-1">اختر الطالب</label>
+                <select name="student_id" required class="w-full border rounded-xl p-2.5">
+                    {% for s in students %}
+                    <option value="{{ s.id }}">{{ s.full_name }} - {{ s.grade_name }} ({{ s.section }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold mb-1">الحالة اليومية</label>
+                <select name="status" required class="w-full border rounded-xl p-2.5">
+                    <option value="حاضر">حاضر</option>
+                    <option value="غائب">غائب</option>
+                    <option value="متأخر">متأخر</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold mb-1">ملاحظة لولي الأمر (اختياري)</label>
+                <input type="text" name="notes" class="w-full border rounded-xl p-2.5" placeholder="مثال: مشاركة ممتازة أو غياب بعذر">
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition">
+                حفظ سجل اليوم
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

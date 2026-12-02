@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="space-y-6">
+    <!-- القسم الأول: إدارة المواد الدراسية -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-extrabold text-blue-950 mb-4">إدراج مادة دراسية جديدة</h2>
+            <form method="POST" class="space-y-4">
+                <input type="hidden" name="action" value="add_subject">
+                <div>
+                    <label class="block text-xs font-bold mb-1">اسم المادة الدراسية</label>
+                    <input type="text" name="subject_name" required class="w-full border rounded-xl p-2.5" placeholder="مثلاً: الحاسوب أو الوطنية">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">النطاق الدراسي</label>
+                    <select name="grade_scope" class="w-full border rounded-xl p-2.5">
+                        <option value="جميع الصفوف">جميع الصفوف</option>
+                        <option value="الصفوف الأولى (1-3)">الصفوف الأولى (1-3)</option>
+                        <option value="الصفوف الوسطى (4-6)">الصفوف الوسطى (4-6)</option>
+                        <option value="الإعدادية (7-9)">الإعدادية (7-9)</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl transition">
+                    إضافة المادة
+                </button>
+            </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+            <h2 class="text-lg font-extrabold text-blue-950 mb-4">المواد الدراسية المعتمدة ({{ subjects|length }})</h2>
+            <table class="w-full text-right text-sm">
+                <thead class="bg-slate-100 text-slate-700">
+                    <tr>
+                        <th class="p-3 rounded-r-lg">اسم المادة</th>
+                        <th class="p-3">النطاق</th>
+                        <th class="p-3 rounded-l-lg">إجراء</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {% for subj in subjects %}
+                    <tr>
+                        <td class="p-3 font-bold">{{ subj.name }}</td>
+                        <td class="p-3 text-slate-600">{{ subj.grade_scope }}</td>
+                        <td class="p-3 flex items-center gap-2">
+                            <button type="button"
+                                data-id="{{ subj.id }}"
+                                data-name="{{ subj.name }}"
+                                data-scope="{{ subj.grade_scope }}"
+                                onclick="openEditSubject(this)"
+                                class="bg-amber-100 text-amber-800 hover:bg-amber-200 px-3 py-1 rounded-lg text-xs font-bold">
+                                تعديل
+                            </button>
+                            <form method="POST" class="inline" onsubmit="return confirm('هل تريد حذف هذه المادة؟');">
+                                <input type="hidden" name="action" value="delete_subject">
+                                <input type="hidden" name="subject_id" value="{{ subj.id }}">
+                                <button type="submit" class="bg-red-100 text-red-700 hover:bg-red-200 px-3 py-1 rounded-lg text-xs font-bold">
+                                    حذف
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="p-4 text-center text-slate-400">لا توجد مواد مضافة حالياً.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- صندوق تعديل المادة الدراسية -->
+    <div id="editSubjectBox" class="hidden bg-amber-50 p-6 rounded-2xl shadow-sm border-2 border-amber-300">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-extrabold text-blue-950">تعديل المادة الدراسية</h2>
+            <button type="button" onclick="closeEditSubject()" class="text-xs font-bold bg-white border px-3 py-1 rounded-lg hover:bg-slate-100">
+                إغلاق ✕
+            </button>
+        </div>
+        <form method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+            <input type="hidden" name="action" value="edit_subject">
+            <input type="hidden" name="subject_id" id="edit_subject_id">
+            <div>
+                <label class="block text-xs font-bold mb-1">اسم المادة</label>
+                <input type="text" name="subject_name" id="edit_subject_name" required class="w-full border rounded-xl p-2.5 bg-white">
+            </div>
+            <div>
+                <label class="block text-xs font-bold mb-1">النطاق الدراسي</label>
+                <select name="grade_scope" id="edit_subject_scope" class="w-full border rounded-xl p-2.5 bg-white">
+                    <option value="جميع الصفوف">جميع الصفوف</option>
+                    <option value="الصفوف الأولى (1-3)">الصفوف الأولى (1-3)</option>
+                    <option value="الصفوف الوسطى (4-6)">الصفوف الوسطى (4-6)</option>
+                    <option value="الإعدادية (7-9)">الإعدادية (7-9)</option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl transition">
+                    حفظ تعديل المادة
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- القسم الثاني: إدراج وتعديل وإزالة موظفي المعلمين والمالية -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-extrabold text-blue-950 mb-4">إدراج موظف جديد (معلم / مالية)</h2>
+            <form method="POST" class="space-y-4">
+                <input type="hidden" name="action" value="add_staff">
+                <div>
+                    <label class="block text-xs font-bold mb-1">الاسم الكامل للموظف</label>
+                    <input type="text" name="full_name" required class="w-full border rounded-xl p-2.5" placeholder="مثلاً: أ. سارة علي (معلمة)">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">اسم المستخدم للدخول</label>
+                    <input type="text" name="username" required class="w-full border rounded-xl p-2.5" placeholder="مثال: sara_t أو fin_2">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">كلمة المرور</label>
+                    <input type="password" name="password" required class="w-full border rounded-xl p-2.5" placeholder="••••">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">الصفة الوظيفية</label>
+                    <select name="role" class="w-full border rounded-xl p-2.5">
+                        <option value="teacher">معلم / معلمة (رصد درجات وغياب)</option>
+                        <option value="finance">موظف مالية / خزينة (إيصالات ورسوم)</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition">
+                    إدراج حساب الموظف
+                </button>
+            </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+            <h2 class="text-lg font-extrabold text-blue-950 mb-4">كادر المعلمين والمالية ({{ staff_members|length }})</h2>
+            <table class="w-full text-right text-sm">
+                <thead class="bg-slate-100 text-slate-700">
+                    <tr>
+                        <th class="p-3 rounded-r-lg">الاسم</th>
+                        <th class="p-3">اسم المستخدم</th>
+                        <th class="p-3">القسم</th>
+                        <th class="p-3 rounded-l-lg">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {% for member in staff_members %}
+                    <tr>
+                        <td class="p-3 font-bold">{{ member.full_name }}</td>
+                        <td class="p-3 font-mono text-xs">{{ member.username }}</td>
+                        <td class="p-3">
+                            {% if member.role == 'finance' %}
+                            <span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full text-xs font-bold">المالية</span>
+                            {% else %}
+                            <span class="bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full text-xs font-bold">معلم</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-3 flex items-center gap-2">
+                            <button type="button"
+                                data-id="{{ member.id }}"
+                                data-name="{{ member.full_name }}"
+                                data-role="{{ member.role }}"
+                                onclick="openEditStaff(this)"
+                                class="bg-amber-100 text-amber-800 hover:bg-amber-200 px-3 py-1 rounded-lg text-xs font-bold">
+                                تعديل
+                            </button>
+                            <form method="POST" class="inline" onsubmit="return confirm('تأكيد إزالة حساب هذا الموظف نهائياً لانتهاء خدماته؟');">
+                                <input type="hidden" name="action" value="remove_staff">
+                                <input type="hidden" name="user_id" value="{{ member.id }}">
+                                <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg text-xs font-bold">
+                                    إزالة الموظف
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="p-4 text-center text-slate-400">لا يوجد موظفون مضافون حالياً.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- صندوق تعديل بيانات الموظف -->
+    <div id="editStaffBox" class="hidden bg-amber-50 p-6 rounded-2xl shadow-sm border-2 border-amber-300">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-extrabold text-blue-950">تعديل بيانات الموظف</h2>
+            <button type="button" onclick="closeEditStaff()" class="text-xs font-bold bg-white border px-3 py-1 rounded-lg hover:bg-slate-100">
+                إغلاق ✕
+            </button>
+        </div>
+        <form method="POST" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <input type="hidden" name="action" value="edit_staff">
+            <input type="hidden" name="user_id" id="edit_staff_id">
+            <div>
+                <label class="block text-xs font-bold mb-1">الاسم الكامل</label>
+                <input type="text" name="full_name" id="edit_staff_name" required class="w-full border rounded-xl p-2.5 bg-white">
+            </div>
+            <div>
+                <label class="block text-xs font-bold mb-1">الصفة الوظيفية</label>
+                <select name="role" id="edit_staff_role" class="w-full border rounded-xl p-2.5 bg-white">
+                    <option value="teacher">معلم / معلمة</option>
+                    <option value="finance">موظف مالية / خزينة</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold mb-1">كلمة مرور جديدة (اختياري)</label>
+                <input type="password" name="new_password" id="edit_staff_password" class="w-full border rounded-xl p-2.5 bg-white" placeholder="اتركه فارغاً للإبقاء على الحالية">
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl transition">
+                    حفظ تعديل الموظف
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditSubject(btn) {
+    document.getElementById('edit_subject_id').value = btn.dataset.id;
+    document.getElementById('edit_subject_name').value = btn.dataset.name;
+    document.getElementById('edit_subject_scope').value = btn.dataset.scope;
+    const box = document.getElementById('editSubjectBox');
+    box.classList.remove('hidden');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function closeEditSubject() {
+    document.getElementById('editSubjectBox').classList.add('hidden');
+}
+
+function openEditStaff(btn) {
+    document.getElementById('edit_staff_id').value = btn.dataset.id;
+    document.getElementById('edit_staff_name').value = btn.dataset.name;
+    document.getElementById('edit_staff_role').value = btn.dataset.role;
+    document.getElementById('edit_staff_password').value = '';
+    const box = document.getElementById('editStaffBox');
+    box.classList.remove('hidden');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function closeEditStaff() {
+    document.getElementById('editStaffBox').classList.add('hidden');
+}
+</script>
+{% endblock %}

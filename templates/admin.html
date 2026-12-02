@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <div class="text-slate-500 text-sm font-bold">إجمالي الطلبة المسجلين</div>
+        <div class="text-3xl font-extrabold text-blue-900 mt-1">{{ students|length }} طالب</div>
+    </div>
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <div class="text-slate-500 text-sm font-bold">إجمالي التحصيل المالي</div>
+        <div class="text-3xl font-extrabold text-emerald-600 mt-1">{{ "%.2f"|format(total_paid) }} د.ل</div>
+    </div>
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <div class="text-slate-500 text-sm font-bold">المتبقي من الرسوم</div>
+        <div class="text-3xl font-extrabold text-amber-600 mt-1">{{ "%.2f"|format(total_req - total_paid) }} د.ل</div>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-extrabold text-blue-950 mb-4">تقرير ضمان الجودة (توزيع المستويات الفوري)</h2>
+        <canvas id="qualityChart" height="180"></canvas>
+    </div>
+
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-extrabold text-blue-950 mb-4">إضافة طالب جديد وتوليد QR Code</h2>
+        <form method="POST" class="space-y-3">
+            <input type="hidden" name="action" value="add_student">
+            <div>
+                <label class="block text-xs font-bold mb-1">اسم الطالب الرباعي</label>
+                <input type="text" name="full_name" required class="w-full border rounded-xl p-2.5">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold mb-1">الصف الدراسي</label>
+                    <select name="grade_name" class="w-full border rounded-xl p-2.5">
+                        <option>الأول الأساسي</option>
+                        <option>الثاني الأساسي</option>
+                        <option>الثالث الأساسي</option>
+                        <option>الرابع الأساسي</option>
+                        <option>الخامس الأساسي</option>
+                        <option>السادس الأساسي</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">الشعبة</label>
+                    <select name="section" class="w-full border rounded-xl p-2.5">
+                        <option>أ</option>
+                        <option>ب</option>
+                        <option>ج</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold mb-1">إجمالي الرسوم الدراسية (د.ل)</label>
+                <input type="number" step="0.01" name="total_fees" value="1500" required class="w-full border rounded-xl p-2.5">
+            </div>
+            <button type="submit" class="w-full bg-blue-900 text-white font-bold py-2.5 rounded-xl hover:bg-blue-800">
+                حفظ وتوليد بطاقة الطالب
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- لوحة تعديل بيانات الطالب والرسوم عند الضغط على زر تعديل -->
+<div id="editStudentBox" class="hidden bg-amber-50 p-6 rounded-2xl shadow-sm border-2 border-amber-300 mb-6">
+    <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-extrabold text-blue-950">تعديل بيانات الطالب والرسوم الدراسية</h2>
+        <button type="button" onclick="closeEditStudent()" class="text-xs font-bold bg-white border px-3 py-1 rounded-lg hover:bg-slate-100">
+            إغلاق ✕
+        </button>
+    </div>
+    <form method="POST" class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+        <input type="hidden" name="action" value="edit_student">
+        <input type="hidden" name="student_id" id="edit_student_id">
+        <div class="md:col-span-2">
+            <label class="block text-xs font-bold mb-1">اسم الطالب</label>
+            <input type="text" name="full_name" id="edit_full_name" required class="w-full border rounded-xl p-2.5 bg-white">
+        </div>
+        <div>
+            <label class="block text-xs font-bold mb-1">الصف الدراسي</label>
+            <select name="grade_name" id="edit_grade_name" class="w-full border rounded-xl p-2.5 bg-white">
+                <option>الأول الأساسي</option>
+                <option>الثاني الأساسي</option>
+                <option>الثالث الأساسي</option>
+                <option>الرابع الأساسي</option>
+                <option>الخامس الأساسي</option>
+                <option>السادس الأساسي</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-bold mb-1">الشعبة</label>
+            <select name="section" id="edit_section" class="w-full border rounded-xl p-2.5 bg-white">
+                <option>أ</option>
+                <option>ب</option>
+                <option>ج</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-bold mb-1">الرسوم (د.ل)</label>
+            <input type="number" step="0.01" name="total_fees" id="edit_total_fees" required class="w-full border rounded-xl p-2.5 bg-white">
+        </div>
+        <div class="md:col-span-5 flex justify-end pt-2">
+            <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-2.5 rounded-xl transition">
+                حفظ التعديلات
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+    <h2 class="text-lg font-extrabold text-blue-950 mb-4">سجل الطلبة وبوابات أولياء الأمور</h2>
+    <table class="w-full text-right text-sm">
+        <thead class="bg-slate-100 text-slate-700">
+            <tr>
+                <th class="p-3 rounded-r-lg">اسم الطالب</th>
+                <th class="p-3">الصف والشعبة</th>
+                <th class="p-3">الرسوم المقررة</th>
+                <th class="p-3 rounded-l-lg">الإجراءات وبوابة ولي الأمر</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y">
+            {% for s in students %}
+            <tr>
+                <td class="p-3 font-bold">{{ s.full_name }}</td>
+                <td class="p-3">{{ s.grade_name }} ({{ s.section }})</td>
+                <td class="p-3">{{ "%.2f"|format(s.total_fees) }} د.ل</td>
+                <td class="p-3 flex flex-wrap items-center gap-2">
+                    <button type="button"
+                        data-id="{{ s.id }}"
+                        data-name="{{ s.full_name }}"
+                        data-grade="{{ s.grade_name }}"
+                        data-section="{{ s.section }}"
+                        data-fees="{{ s.total_fees }}"
+                        onclick="openEditStudent(this)"
+                        class="bg-amber-100 text-amber-800 px-3 py-1 rounded-lg font-bold hover:bg-amber-200">
+                        تعديل
+                    </button>
+                    <a href="{{ url_for('parent_portal', qr_token=s.qr_token) }}" target="_blank" class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-lg font-bold hover:bg-emerald-200">
+                        فتح صفحة ولي الأمر ↗
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script type="application/json" id="quality-data">
+{
+    "excellent": {{ dist['متميز'] | default(0) }},
+    "veryGood": {{ dist['جيد جداً'] | default(0) }},
+    "good": {{ dist['جيد'] | default(0) }},
+    "weak": {{ dist['ضعيف'] | default(0) }}
+}
+</script>
+
+<script>
+const rawQuality = JSON.parse(document.getElementById('quality-data').textContent);
+new Chart(document.getElementById('qualityChart'), {
+    type: 'bar',
+    data: {
+        labels: ['متميز (+85)', 'جيد جداً (75-84)', 'جيد (60-74)', 'ضعيف (<60)'],
+        datasets: [{
+            label: 'عدد التقييمات',
+            data: [rawQuality.excellent, rawQuality.veryGood, rawQuality.good, rawQuality.weak],
+            backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444'],
+            borderRadius: 8
+        }]
+    },
+    options: {
+        plugins: {
+            legend: { display: false }
+        }
+    }
+});
+
+function openEditStudent(btn) {
+    document.getElementById('edit_student_id').value = btn.dataset.id;
+    document.getElementById('edit_full_name').value = btn.dataset.name;
+    document.getElementById('edit_grade_name').value = btn.dataset.grade;
+    document.getElementById('edit_section').value = btn.dataset.section;
+    document.getElementById('edit_total_fees').value = btn.dataset.fees;
+    const box = document.getElementById('editStudentBox');
+    box.classList.remove('hidden');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function closeEditStudent() {
+    document.getElementById('editStudentBox').classList.add('hidden');
+}
+</script>
+{% endblock %}

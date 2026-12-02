@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .id-card {
+        width: 340px;
+        height: 215px;
+        border-radius: 16px;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        #cardsPrintArea, #cardsPrintArea * {
+            visibility: visible;
+        }
+        #cardsPrintArea {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+        .no-print {
+            display: none !important;
+        }
+        .card-pair {
+            break-inside: avoid;
+            page-break-inside: avoid;
+            margin-bottom: 16px;
+        }
+        .id-card {
+            box-shadow: none;
+            border: 1.5px solid #1e3a8a;
+        }
+    }
+</style>
+
+<!-- شريط البحث والتصفية والطباعة -->
+<div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 mb-6 no-print">
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+        <div>
+            <h1 class="text-xl font-extrabold text-blue-950">إصدار وطباعة بطاقات الطلبة (QR Code)</h1>
+            <p class="text-xs text-slate-500 mt-1">
+                اكتب اسم الطالب لإصدار/تحديد بطاقته فوراً — بطاقة تعريف للتعريف ورمز QR، وبطاقة تعريف لشعار المدرسة وتعليمات حمل البطاقة.
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="resetFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2.5 rounded-xl font-bold text-sm transition">
+                عرض الكل
+            </button>
+            <button type="button" onclick="window.print()" class="bg-blue-900 hover:bg-blue-800 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition">
+                طباعة البطاقات الظاهرة 🖨️
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+            <label class="block text-xs font-bold mb-1">اكتب اسم الطالب لإصدار بطاقته</label>
+            <input type="text" id="studentSearchInput" list="studentsDatalist" oninput="filterCards()"
+                class="w-full border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:border-blue-700"
+                placeholder="اكتب اسم الطالب الرباعي هنا...">
+            <datalist id="studentsDatalist">
+                {% for s in students %}
+                <option value="{{ s.full_name }}">{{ s.grade_name }} - شعبة ({{ s.section }})</option>
+                {% endfor %}
+            </datalist>
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold mb-1">تصفية حسب الصف</label>
+            <select id="gradeFilter" onchange="filterCards()" class="w-full border border-slate-300 rounded-xl p-2.5 bg-white">
+                <option value="">جميع الصفوف</option>
+                <option>الأول الأساسي</option>
+                <option>الثاني الأساسي</option>
+                <option>الثالث الأساسي</option>
+                <option>الرابع الأساسي</option>
+                <option>الخامس الأساسي</option>
+                <option>السادس الأساسي</option>
+                <option>السابع الأساسي</option>
+                <option>الثامن الأساسي</option>
+                <option>التاسع الأساسي</option>
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold mb-1">تصفية حسب الشعبة</label>
+            <select id="sectionFilter" onchange="filterCards()" class="w-full border border-slate-300 rounded-xl p-2.5 bg-white">
+                <option value="">جميع الشعب</option>
+                <option>أ</option>
+                <option>ب</option>
+                <option>ج</option>
+                <option>د</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- منطقة البطاقات (وجهان لكل طالب) -->
+<div id="cardsPrintArea" class="space-y-6">
+    {% for s in students %}
+    {% set portal_url = request.url_root.rstrip('/') + url_for('parent_portal', qr_token=s.qr_token) %}
+    <div class="card-pair bg-white/60 p-4 rounded-2xl border border-slate-200"
+         data-name="{{ s.full_name | lower }}"
+         data-grade="{{ s.grade_name }}"
+         data-section="{{ s.section }}">
+        <div class="flex justify-between items-center mb-3 no-print">
+            <span class="text-xs font-bold text-slate-600">
+                بطاقة الطالب: <strong class="text-blue-950">{{ s.full_name }}</strong>
+            </span>
+            <div class="flex items-center gap-2">
+                <a href="{{ url_for('parent_portal', qr_token=s.qr_token) }}" target="_blank"
+                   class="text-xs font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-3 py-1 rounded-lg">
+                    معاينة بيانات الطالب (QR) ↗
+                </a>
+                <button type="button" onclick="printSingleCard(this)"
+                        class="text-xs font-bold bg-blue-100 text-blue-900 hover:bg-blue-200 px-3 py-1 rounded-lg">
+                    طباعة هذه البطاقة 🖨️
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center lg:justify-start gap-5">
+            <!-- بطاقة تعريف: بيانات الطالب ورمز QR -->
+            <div class="id-card bg-white border-2 border-blue-900 p-4 flex flex-col justify-between">
+                <div class="flex justify-between items-center border-b border-slate-200 pb-1.5">
+                    <span class="text-[11px] font-extrabold text-blue-950">بطاقة تعريف</span>
+                    <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">شعبة ({{ s.section }})</span>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 my-auto">
+                    <div class="space-y-1 text-right">
+                        <div class="text-[10px] text-slate-400 font-bold">الاسم الرباعي</div>
+                        <div class="text-base font-extrabold text-slate-900 leading-snug">{{ s.full_name }}</div>
+                        <div class="text-xs font-bold text-blue-900 pt-1">{{ s.grade_name }}</div>
+                        <div class="text-xs text-slate-600">الشعبة: <strong class="text-slate-900">{{ s.section }}</strong></div>
+                    </div>
+
+                    <div class="text-center shrink-0">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ portal_url | urlencode }}"
+                             alt="QR {{ s.full_name }}"
+                             class="w-24 h-24 rounded-lg border border-slate-300 p-0.5 bg-white">
+                        <div class="text-[9px] text-slate-500 mt-0.5 font-semibold">امسح لعرض البيانات</div>
+                    </div>
+                </div>
+
+                <div class="text-[10px] text-slate-500 border-t border-slate-100 pt-1 flex justify-between">
+                    <span>مدرسة الزيادة للتعليم الأساسي</span>
+                    <span class="font-mono">ID: {{ s.id }}</span>
+                </div>
+            </div>
+
+            <!-- بطاقة تعريف: شعار المدرسة واسمها وتعليمات حمل البطاقة -->
+            <div class="id-card bg-gradient-to-br from-blue-950 via-blue-900 to-blue-800 text-white border-2 border-blue-950 p-4 flex flex-col justify-between">
+                <div class="flex justify-between items-center border-b border-blue-700/70 pb-1.5">
+                    <span class="text-[11px] font-extrabold text-amber-300">بطاقة تعريف</span>
+                    <span class="text-[10px] text-blue-200">تعليمات هامة</span>
+                </div>
+
+                <div class="flex items-center gap-3 my-auto">
+                    <img src="{{ url_for('static', filename='logo.jpg') }}"
+                         alt="شعار مدرسة الزيادة"
+                         class="w-16 h-16 rounded-full bg-white p-1 object-contain border-2 border-amber-300 shrink-0 shadow">
+                    <div class="space-y-1">
+                        <div class="text-sm font-extrabold text-white leading-tight">مدرسة الزيادة للتعليم الأساسي</div>
+                        <p class="text-[11px] text-blue-100 leading-relaxed">
+                            يرجى الالتزام بحمل البطاقة يومياً داخل المدرسة. عند مراجعة ولي الأمر أو الاستعلام، يقوم المشرف بمسح رمز <strong>QR</strong> لعرض البيانات والموقف المالي والدراسي فوراً.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="text-[10px] text-amber-200/90 border-t border-blue-700/70 pt-1 text-center font-semibold">
+                    في حال العثور على البطاقة يرجى تسليمها لإدارة المدرسة
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+function filterCards() {
+    const query = document.getElementById('studentSearchInput').value.trim().toLowerCase();
+    const grade = document.getElementById('gradeFilter').value;
+    const section = document.getElementById('sectionFilter').value;
+    const pairs = document.querySelectorAll('.card-pair');
+
+    pairs.forEach(pair => {
+        const name = pair.dataset.name || '';
+        const pairGrade = pair.dataset.grade || '';
+        const pairSection = pair.dataset.section || '';
+
+        const matchName = !query || name.includes(query);
+        const matchGrade = !grade || pairGrade === grade;
+        const matchSection = !section || pairSection === section;
+
+        pair.style.display = (matchName && matchGrade && matchSection) ? '' : 'none';
+    });
+}
+
+function resetFilters() {
+    document.getElementById('studentSearchInput').value = '';
+    document.getElementById('gradeFilter').value = '';
+    document.getElementById('sectionFilter').value = '';
+    filterCards();
+}
+
+function printSingleCard(btn) {
+    const targetPair = btn.closest('.card-pair');
+    const pairs = document.querySelectorAll('.card-pair');
+    const previousStates = [];
+
+    pairs.forEach(p => {
+        previousStates.push(p.style.display);
+        p.style.display = (p === targetPair) ? '' : 'none';
+    });
+
+    window.print();
+
+    pairs.forEach((p, idx) => {
+        p.style.display = previousStates[idx];
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+    <div class="bg-gradient-to-l from-blue-950 to-blue-800 text-white p-6 rounded-2xl shadow-md flex items-center justify-between gap-4">
+        <div>
+            <div class="text-amber-300 text-xs font-bold mb-1">مدرسة الزيادة للتعليم الأساسي • بوابة ولي الأمر</div>
+            <h1 class="text-2xl font-extrabold">{{ student.full_name }}</h1>
+            <p class="text-blue-200 text-sm mt-1">{{ student.grade_name }} - شعبة ({{ student.section }})</p>
+        </div>
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="شعار مدرسة الزيادة" class="w-20 h-20 rounded-full bg-white p-1 object-contain border-2 border-amber-300 shrink-0 shadow">
+    </div>
+
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-extrabold text-blue-950 mb-4">الموقف المالي والرسوم الدراسية</h2>
+        <div class="grid grid-cols-3 gap-3 text-center mb-4">
+            <div class="bg-slate-50 p-3 rounded-xl border">
+                <div class="text-xs text-slate-500">إجمالي الرسوم</div>
+                <div class="text-lg font-extrabold text-slate-800">{{ student.total_fees }} د.ل</div>
+            </div>
+            <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+                <div class="text-xs text-emerald-700">المدفوع</div>
+                <div class="text-lg font-extrabold text-emerald-700">{{ total_paid }} د.ل</div>
+            </div>
+            <div class="bg-amber-50 p-3 rounded-xl border border-amber-200">
+                <div class="text-xs text-amber-700">المتبقي</div>
+                <div class="text-lg font-extrabold text-amber-700">{{ remaining }} د.ل</div>
+            </div>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-3 mb-4 overflow-hidden">
+            <div id="paymentProgressBar" class="bg-emerald-600 h-3 rounded-full transition-all duration-300"></div>
+        </div>
+        {% if payments %}
+        <div class="text-xs font-bold text-slate-500 mb-2">سجل الإيصالات المالية المسددة:</div>
+        <table class="w-full text-right text-xs border rounded-xl overflow-hidden">
+            <thead class="bg-slate-100">
+                <tr>
+                    <th class="p-2">رقم الإيصال</th>
+                    <th class="p-2">المبلغ</th>
+                    <th class="p-2">التاريخ</th>
+                    <th class="p-2">طريقة الدفع</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                {% for p in payments %}
+                <tr>
+                    <td class="p-2 font-mono font-bold text-blue-800">{{ p.receipt_no }}</td>
+                    <td class="p-2 font-bold text-emerald-700">{{ p.amount }} د.ل</td>
+                    <td class="p-2">{{ p.payment_date }}</td>
+                    <td class="p-2">{{ p.payment_method }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-extrabold text-blue-950 mb-4">كشف الدرجات والتقييم</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {% for g in grades %}
+            <div class="flex justify-between items-center p-3 bg-slate-50 rounded-xl border">
+                <span class="font-bold">{{ g.subject }}</span>
+                <span class="font-extrabold text-blue-900 bg-blue-100 px-3 py-1 rounded-lg">{{ g.score }} / 100</span>
+            </div>
+            {% else %}
+            <p class="text-sm text-slate-400">لم تُرصد درجات بعد.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-extrabold text-blue-950 mb-4">سجل الحضور والملاحظات اليومية</h2>
+        <div class="space-y-2 text-sm">
+            {% for a in attendance %}
+            <div class="flex justify-between items-center p-3 rounded-xl border">
+                <div>
+                    <span class="font-bold">{{ a.date }}</span>
+                    {% if a.notes %}<span class="text-slate-500 text-xs mr-2">({{ a.notes }})</span>{% endif %}
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold {{ 'bg-emerald-100 text-emerald-800' if a.status == 'حاضر' else 'bg-red-100 text-red-800' }}">
+                    {{ a.status }}
+                </span>
+            </div>
+            {% else %}
+            <p class="text-sm text-slate-400">لا توجد سجلات غياب أو ملاحظات مسجلة.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="parent-payment-percent">{{ percent_paid | default(0) }}</script>
+<script>
+const paidPercent = Number(JSON.parse(document.getElementById('parent-payment-percent').textContent)) || 0;
+const clampedPercent = Math.max(0, Math.min(100, paidPercent));
+document.getElementById('paymentProgressBar').style.width = clampedPercent + '%';
+</script>
+{% endblock %}
